@@ -1,5 +1,6 @@
 (()=>{const root=document.documentElement;const theme=document.querySelector('#theme');try{if(localStorage.getItem('sammie-theme')==='light')root.classList.add('light')}catch{}function themeSync(){const light=root.classList.contains('light');theme.textContent=light?'☾':'☀';theme.setAttribute('aria-label',light?'Switch to dark mode':'Switch to light mode')}themeSync();theme.addEventListener('click',()=>{root.classList.toggle('light');themeSync();try{localStorage.setItem('sammie-theme',root.classList.contains('light')?'light':'dark')}catch{}});
 const menu=document.querySelector('#menu'),nav=document.querySelector('#navigation');menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'Close menu':'Open menu')});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open menu');menu.focus()}});
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open menu')}));
 const slides=[...document.querySelectorAll('.hero-slides img')],dots=[...document.querySelectorAll('.slide-dot')];if(slides.length){let selected=0,timer=null;const toggle=document.querySelector('#slide-toggle');function choose(i){selected=(i+slides.length)%slides.length;slides.forEach((s,k)=>s.classList.toggle('active',k===selected));dots.forEach((d,k)=>{d.classList.toggle('active',k===selected);d.setAttribute('aria-pressed',String(k===selected))})}function stop(){clearInterval(timer);timer=null;toggle.textContent='▶';toggle.setAttribute('aria-label','Play background')}function start(){if(timer)return;timer=setInterval(()=>choose(selected+1),5500);toggle.textContent='Ⅱ';toggle.setAttribute('aria-label','Pause background')}dots.forEach(d=>d.addEventListener('click',()=>choose(+d.dataset.slide)));document.querySelector('#prev-slide').onclick=()=>choose(selected-1);document.querySelector('#next-slide').onclick=()=>choose(selected+1);toggle.onclick=()=>timer?stop():start();if(matchMedia('(prefers-reduced-motion: reduce)').matches)stop();else start()}
 
 /* Dedicated cinema-inspired watch page. All metadata is from the official video library. */
@@ -93,29 +94,28 @@ if(thumbs.length&&previewButtons.length){
 
 const registration=document.querySelector('#registration-form');
 if(registration){
- const role=document.querySelector('#join-role'),followup=document.querySelector('#join-followup'),status=document.querySelector('#join-status'),draft=document.querySelector('#join-draft'),openEmail=document.querySelector('#join-open-email');
- const detailPanel=document.querySelector('#application-details'),paymentPanel=document.querySelector('#application-payment'),summary=document.querySelector('#application-summary'),steps=[...document.querySelectorAll('.application-steps li')];
+ const role=document.querySelector('#join-role'),status=document.querySelector('#join-status'),draft=document.querySelector('#join-draft'),openWhatsApp=document.querySelector('#join-open-whatsapp');
+ const detailPanel=document.querySelector('#application-details'),reviewPanel=document.querySelector('#application-review'),summary=document.querySelector('#application-summary'),steps=[...document.querySelectorAll('.application-steps li')];
  const ninChoices=[...registration.querySelectorAll('input[name="nin-status"]')],ninPreview=document.querySelector('#nin-entry-preview'),ninClear=document.querySelector('#nin-clear');
  const ninStatus=()=>{const selected=ninChoices.find(x=>x.checked);return selected?.value==='have'?'Has a NIN (number not collected)':selected?.value==='none'?'Does not have a NIN yet':'Not provided'};
  function syncNin(){const chosen=ninChoices.find(x=>x.checked);ninPreview.hidden=chosen?.value!=='have';ninClear.hidden=!chosen;}
  ninChoices.forEach(x=>x.addEventListener('change',syncNin));ninClear.addEventListener('click',()=>{ninChoices.forEach(x=>x.checked=false);syncNin();clearDraft();ninChoices[0].focus()});syncNin();
  const value=id=>document.querySelector(id).value.trim();
- function fields(){return [['Registration','CNG Film Industry membership'],['Full name',value('#join-name')],['Contact email',value('#join-email')],['Phone / WhatsApp',value('#join-phone')],['District / town',value('#join-location')],['Area of interest',role.value],['NIN availability (optional)',ninStatus()],['Experience / message',value('#join-message')||'Not provided']]}
- function step(page,focus=true){detailPanel.hidden=page!=='details';paymentPanel.hidden=page!=='payment';steps.forEach(x=>{const active=x.dataset.step===page;if(active)x.setAttribute('aria-current','step');else x.removeAttribute('aria-current');x.classList.toggle('completed',page==='payment'&&x.dataset.step==='details')});if(focus){const target=page==='details'?document.querySelector('#join-name'):document.querySelector('#payment-step-title');target.focus({preventScroll:true});document.querySelector('.application-panel').scrollIntoView({behavior:'auto',block:'start'})}}
- function clearDraft(){followup.hidden=true;status.textContent='';draft.value='';openEmail.href='mailto:sammiemo897@gmail.com'}
+ function fields(){return [['Registration','CNG Film Company membership enquiry'],['Full name',value('#join-name')],['Contact email',value('#join-email')],['Phone / WhatsApp',value('#join-phone')],['District / town',value('#join-location')],['Area of interest',role.value],['NIN availability (optional)',ninStatus()],['Experience / message',value('#join-message')||'Not provided']]}
+ function step(page,focus=true){detailPanel.hidden=page!=='details';reviewPanel.hidden=page!=='review';steps.forEach(x=>{const active=x.dataset.step===page;if(active)x.setAttribute('aria-current','step');else x.removeAttribute('aria-current');x.classList.toggle('completed',page==='review'&&x.dataset.step==='details')});if(focus){const target=page==='details'?document.querySelector('#join-name'):document.querySelector('#review-step-title');target.focus({preventScroll:true});document.querySelector('.application-panel').scrollIntoView({behavior:'auto',block:'start'})}}
+ function clearDraft(){status.textContent='';draft.value='';openWhatsApp.href='https://wa.me/256755005035'}
  registration.addEventListener('input',clearDraft);
  registration.addEventListener('submit',e=>{
-  e.preventDefault();if(!registration.reportValidity())return;
-  summary.replaceChildren();for(const [label,content] of fields()){const item=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');if(label==='Experience / message')item.className='summary-wide';dt.textContent=label;dd.textContent=content;item.append(dt,dd);summary.append(item)}
-  clearDraft();step('payment');
+  e.preventDefault();
+  if(!registration.reportValidity())return;
+  const details=fields();
+  summary.replaceChildren();for(const [label,content] of details){const item=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');if(label==='Experience / message')item.className='summary-wide';dt.textContent=label;dd.textContent=content;item.append(dt,dd);summary.append(item)}
+  clearDraft();
+  const text=['Hello Sammie Mo / CNG Film Company,','','I would like to join CNG Film Company. I understand that sending an enquiry does not confirm membership or guarantee a movie role.','',...details.map(([label,content])=>label+': '+content),'','Please let me know the official membership information and next steps.','Thank you.'].join('\n');
+  draft.value=text;openWhatsApp.href='https://wa.me/256755005035?text='+encodeURIComponent(text);step('review');
  });
  document.querySelector('#application-back').addEventListener('click',()=>{clearDraft();step('details')});
- document.querySelector('#application-email').addEventListener('click',()=>{
-  const subject='CNG Film Industry — Membership enquiry (unpaid)';
-  const text=['Hello CNG Film Industry,','','I would like to enquire about CNG Film Industry membership. I understand that UGX 200,000 is a one-time membership fee, with no renewal or additional acting fees for company films. Specific roles are subject to casting and production needs. Payment is not enabled, and this is not a confirmed or paid registration.','',...fields().map(([label,content])=>label+': '+content),'','Please let me know about the official next steps.','Thank you.'].join('\n');
-  draft.value=text;openEmail.href='mailto:sammiemo897@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text);followup.hidden=false;status.textContent='Your membership enquiry is ready for review. Nothing has been sent, no payment has been made, and your membership is not confirmed.';
- });
- document.querySelector('#join-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(draft.value);status.textContent='Details copied. Paste them into an email to sammiemo897@gmail.com.'}catch{draft.focus();draft.select();status.textContent='Select and copy the text, then email it to sammiemo897@gmail.com.'}});
+ openWhatsApp.addEventListener('click',()=>{status.textContent='WhatsApp opens with your draft. Review it and choose Send there; this website has not sent a message or confirmed membership.'});
+ document.querySelector('#join-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(draft.value);status.textContent='Enquiry copied. You can paste it into WhatsApp and check it before sending.'}catch{draft.focus();draft.select();status.textContent='Select and copy your enquiry, then review it in WhatsApp.'}});
 }
-
 })();
